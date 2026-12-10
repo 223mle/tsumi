@@ -19,7 +19,7 @@ description: 人が読む日本語の文書を書く・直す。README・設計�
 
 最初に、想定読者がこの文書で何を判断・操作するかを定める。材料を「現状・課題」「今回の決定」「制約」「会話中の個別例」に分け、各節へ配置する。その後に本文を書く。会話で了承されたことは採用理由の代わりにせず、個別例を製品の一般用途に広げない。
 
-文書種別に必要な参照だけを読む。長い参照は分けて読み、出力が省略された場合は残りを読む。共通の判断は以下の本文に従い、説明量・節の役割に迷う場合は[構成](references/structure.md)と[完成例](references/worked-example.md)、ADR は[ADRの整理](references/adr.md)、PR は[PR説明](references/pr-description.md)を使う。
+文書種別に必要な参照だけを読む。長い参照は分けて読み、出力が省略された場合は残りを読む。共通の判断は以下の本文に従い、説明量・節の役割に迷う場合は[構成](references/structure.md)と[完成例](references/worked-example.md)、ADR は[ADRの整理](references/adr.md)、PR は[PR説明](references/pr-description.md)を使う。PR本文にはCIで分かるテスト結果を転記しない。手元で同じテストを回した場合も省き、CI以外で実際に確かめた結果があるときだけ「動作確認」を書く。
 
 ## 起草では、文書の種類と載せる事実を先に決める
 
