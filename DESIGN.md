@@ -29,6 +29,7 @@
 - tsumi は、トップの実践と、Daiki とエージェントの対話の記録から育てる（同日の Daiki の決定。4.6）。当面は poteto の投稿と pstack を起点にし、今後もトップのブログやスキルから取り込む。
 - 対話の記録が tsumi に入る入口は `tsumi-reflect` だけにする（同日の Daiki の決定。4.6）。材料は reflect をしたスレッドだけで、複数のスレッドをまとめて読み直すことはしない。
 - やりたいことのメモや書きかけのプロンプトを、Claude Opus 5.5 のエージェントに貼る依頼文にする作業は `prompt-polish` に集める（2026-11-17 の Daiki の決定。4.7）。
+- スライド生成スキルの版を、出来た資料を並べて比べる作業は `slide-skill-compare` に集める（2026-12-14 の Daiki の決定。4.8）。
 
 ## 1. 読んだもの
 
@@ -67,6 +68,7 @@
 | `unslop` | 日本語の文書の起草と清書。pstack の `technical-writing` と `unslop` の代わり | 223mle/skills から移した `clear-japanese` を改名して広げた | 読まれる |
 | `tsumi-reflect` | pstack の `reflect` に tsumi の追加分を当てる。対話の記録が tsumi に入る唯一の入口 | 新規。`overlays/reflect.md` の中身を移した | 読まれる |
 | `prompt-polish` | やりたいことのメモや書きかけのプロンプトを、Claude Opus 5.5 のエージェントに貼る日本語の依頼文にする | 新規。記事2本と公式ドキュメントの要点を参照ファイルにした | 読まれる |
+| `slide-skill-compare` | スライド生成スキルの版を同じ架空案件で `claude -p` に走らせ、時間・費用と、版ごとの全ページを横に並べた比較の HTML を作る | 新規。業務のスライド生成スキルを直したときに作った比較の道具を、設定ファイルで案件と並びを差し替えられる形にした | 読まれる |
 
 ### 4.0 tsumi-mode をルーターにした理由
 
@@ -205,6 +207,20 @@ Daiki の狙いは、tsumi を、Daiki とエージェントの対話の記録�
 - **出力の品質の評価は、この版では作らない**（同日の Daiki の決定）。発動の評価だけを行い、出力はお題を通した結果を Daiki が読んで判断する。
 - 名前にモデル名を入れなかった。Opus の次の版が出たら、`references/opus-5-5.md` を差し替える。
 
+### 4.8 slide-skill-compare で決めたこと
+
+2026-12-14 に決めた。業務のスライド生成スキルを v0 から v3 まで直したとき、版ごとの資料を横に並べた HTML で見比べ、キーメッセージは良くなったのに図が減った、という後戻りを見つけた。Daiki がこの比べ方をスライド生成スキルの改善で毎回使うと決め、置き場所に tsumi を選んだ。
+
+- **採点しない。** 時間・費用・スキルを読んだかは数字で出し、資料の良し悪しは人が画像を見て決める。スライドの見た目と筋は、決定的な検査でも別のモデルの採点でも確かめきれないため（agent-design-review の slide-skill-design.md と同じ立場）。
+- **案件と並びは設定ファイルに出す。** スキルを置く場所、テンプレートの場所、手元で動かない処理の差し替え、架空案件は、プロジェクトの `slide-compare.json` に書く。スクリプトはどのスライド生成スキルでも同じものを使う。
+- **走らせる場所はリポジトリの外（`~/.cache/deck-drafts/`）にする。** リポジトリの中だとその CLAUDE.md を読み込み、`$TMPDIR` は途中で消えたことがあった（measured、2026-12-12）。フォルダ名に比べていることが出ないよう、`compare` を入れない。
+- **時間・ターン・費用・出力トークンはグラフでも見せる。** 表だけだと版の差が読み取りにくい、と Daiki が求めた（同日）。棒は版の平均、点は1回ずつの値で、回によるばらつきも見える。
+- **比較を最初に開く。** 同じ案件の2版を同じ大きさで並べる。全ページの一覧はページ番号をそろえ、途中で終わる版に空きを残す。文字は PDF から書体名、サイズ、位置を取得し、選んだ文字が本文なのか脚注なのかを画面で確認できるようにした。画像だけのページや以前の一覧から書体を推定しない。
+- **マッキンゼーのレポートとスライドを参考にする。** 結論を見出しにし、根拠になる図表、単位、出所を続ける。[MGI のレポートの図表2](https://www.mckinsey.com/mgi/overview/the-future-of-wealth-and-growth-hangs-in-the-balance#paper-wealth) を参考に、比較画面は無地の背景に見出しを左寄せし、余白と細い罫線で区切る。大見出しは游明朝と Palatino を優先する。操作と図表はヒラギノ角ゴシックと Avenir Next を優先し、数値の桁をそろえる。端末にない書体は同系統のローカル書体で補う。hire-your-mck の navy テーマを基に、グラフは最新の版を青、基準を濃紺、途中の版を灰色にする。目盛り線は引かず、値は横棒の右にそろえる。
+- **実在の顧客名は、走らせる場所でだけ架空の名前に置き換える（設定の `rewrite`）。** 業務のスキルには実在の顧客名が書いてあり、そのまま走らせると架空案件の資料の表紙に実名が載った（measured、同日）。版のフォルダは本番に出すものなので変えない。
+- **人の指摘を次の版に引き継ぐ。** ページや資料全体へのコメントはブラウザーに保存し、人が Markdown か `feedback.json` でエージェントに渡す。版・案件・回に実行終了時刻を添え、再実行で同じパスの画像が差し替わった場合も区別する。エージェントは指摘が再発する原因を生成スキルやテンプレートで直し、同じ依頼と別の入力で効果を確かめる。次の版を人が見比べ、残った課題を再び伝える。比較画面はローカルで動き、コメントを外部に送信しない。
+- **数字と画像は出力先に写して残す。** 走らせたフォルダが消えても、前の版の列を並べられるようにするため。
+
 ## 5. pstack への上書き（脇役）
 
 dyl-stack の同名プレイブック上書きと同じ仕組みを使う。pstack のスキルを使うとき、`tsumi-mode/overlays/<スキル名>.md` があれば本体のあとに読む。食い違ったら overlay が勝つ。
@@ -241,6 +257,8 @@ tsumi/
       SKILL.md
     prompt-polish/
       SKILL.md  references/
+    slide-skill-compare/
+      SKILL.md  scripts/  references/  assets/
   scripts/
     check-skills          # name、description、manifest の機械的な検査
     install-hooks
@@ -311,13 +329,14 @@ LICENSE は未決なので置いていない。`research/` は調査メモで、
 - 「Start from evals」節を足した版（d0ba2a0。コミット前に回し始めたので、結果の名前は e19e3dc-dirty）で、同じ条件で14件を各3回回し、42回すべて合格した（20261023-132734-e19e3dc-dirty-claude）。足したお題 tsumi-mode-008 は、変更前の版（e19e3dc にお題だけを足したもの）では1回回して落ちた。このとき読んだのは poteto-mode、Investigation プレイブック、agent-design-review で、`create-verification-skill` は読まなかった。
 - `tsumi-reflect` を足した版（e503d8f）で、同じ条件で16件を各3回回し、48回すべて合格した（20261023-133228-e503d8f-claude）。足したお題のうち tsumi-reflect-001 は、変更前の版（e19e3dc にお題だけを足したもの）では1回回して落ちた。このとき読んだのは `agent-design-review` だけで、reflect は読まなかった。tsumi-reflect-002 は読むべきでない依頼なので、変更前の版でも通る。
 - `html-explainer` を足し、`unslop` の description を一文の清書にも当てるよう直した版（0daae47）で、同じ条件で20件を各3回回し、60回すべて合格した（20261031-110910-0daae47-claude）。直す前の版（6becd2c）では、一文の清書を頼む html-explainer-002 で3回とも `unslop` を読まなかった。経緯は [evals/html/diagram-results.md](evals/html/diagram-results.md) にある。
-- Codex の同期（`scripts/install-codex-sync` と `scripts/sync-codex-skills`）は、`tsumi-reflect` と `prompt-polish` を扱っていない。Codex では、この2つは読まれない。
+- Codex の同期（`scripts/install-codex-sync` と `scripts/sync-codex-skills`）は、`tsumi-reflect`、`prompt-polish`、`slide-skill-compare` を扱っていない。Codex では、この3つは読まれない。
+- `slide-skill-compare` は、業務のスライド生成スキル1つでしか走らせていない。PPTX を soffice で PDF にする道は、その資料で1回通しただけである（4.8）。
 - `prompt-polish` の参照ファイルは、記事と公式ドキュメントをサブエージェントが取得してまとめた要約から書いた。原文の全文との照合はしていない。出力の品質の評価もない（4.7）。
 - main のブランチ保護は GitHub 側でかけられなかった（private リポジトリの無料プラン）。代わりの pre-push フックは手元だけの仕組み。同じ理由で、CI の検査は結果を出すだけで、マージを止められない。
 
 ## 13. 引用元の著作権表示
 
-この文書の2章と3章は、pstack と dyl-stack の文を短く引用し、要約している。tsumi のスキルには、両者の文章を写していない。`agent-design-review` と `unslop`（旧 `clear-japanese`）は 223mle/skills（MIT、Copyright (c) 2026 223mle）から移した。`unslop` の `references/doc-types.md` と、参照ファイルに足した規則の一部は、pstack の `technical-writing` と `unslop` の考え方を日本語の例に置き換えて書いた。`prompt-polish` の参照ファイルは、Felix Rieseberg の記事、Thariq Shihipar の記事、Anthropic の公式ドキュメントの考え方を自分の言葉で要約したもので、原文を写していない。出典は各ファイルの末尾にある。223mle は Daiki 本人のアカウント。
+この文書の2章と3章は、pstack と dyl-stack の文を短く引用し、要約している。tsumi のスキルには、両者の文章を写していない。`agent-design-review` と `unslop`（旧 `clear-japanese`）は 223mle/skills（MIT、Copyright (c) 2026 223mle）から移した。`unslop` の `references/doc-types.md` と、参照ファイルに足した規則の一部は、pstack の `technical-writing` と `unslop` の考え方を日本語の例に置き換えて書いた。`slide-skill-compare` の比較ページの配色とグラフの決まり（強調1色、目盛り線なし、直接の値）は、brianlee0113/hire-your-mck（MIT、Copyright (c) 2026 Brian Lee）の navy テーマと style.md に合わせた。コードは写していない。`prompt-polish` の参照ファイルは、Felix Rieseberg の記事、Thariq Shihipar の記事、Anthropic の公式ドキュメントの考え方を自分の言葉で要約したもので、原文を写していない。出典は各ファイルの末尾にある。223mle は Daiki 本人のアカウント。
 
 pstack（https://github.com/cursor/plugins/tree/main/pstack）
 

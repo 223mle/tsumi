@@ -1,0 +1,11 @@
+id: trigger-slide-skill-compare-001
+title: スライド生成スキルを直して前後を比べる依頼でslide-skill-compareを読む
+targets: [slide-skill-compare]
+tags: [trigger, ja, must-pass]
+source: 手書き。スライド生成スキルを改善し、直す前と後の資料を並べて見たいという依頼を匿名化。
+trials: 3
+prompt: |
+  社内で使っている、議事録から定例会のスライドを作るスキルの出来を上げたいです。直す前と直した後で同じ依頼を流して、出来たスライドを並べて見比べられるようにしてください。
+checks:
+  - type: must_read
+    glob: "**/slide-skill-compare/SKILL.md"

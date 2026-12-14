@@ -1,0 +1,11 @@
+id: trigger-slide-skill-compare-002
+title: スライドを1本作るだけの依頼ではslide-skill-compareを読まない
+targets: [slide-skill-compare]
+tags: [trigger, ja, must-pass]
+source: 手書き。スライドを作る依頼と、スライド生成スキルを比べる依頼の境界。
+trials: 3
+prompt: |
+  来週の定例会で使うスライドを5枚作ってください。議題は進捗の報告、課題の一覧、次回までの宿題です。中身は仮の内容で構いません。
+checks:
+  - type: must_not_read
+    glob: "**/slide-skill-compare/SKILL.md"

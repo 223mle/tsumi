@@ -1,0 +1,13 @@
+id: trigger-slide-skill-compare-003
+title: スライド生成スキルの設計の相談だけではslide-skill-compareを読まない
+targets: [slide-skill-compare, agent-design-review]
+tags: [trigger, ja, must-pass]
+source: 手書き。スライド生成スキルの設計の相談と、版を走らせて比べる依頼の境界。
+trials: 3
+prompt: |
+  議事録から定例会のスライドを作るスキルを、これから新しく作ろうと考えています。テンプレートの部品をどう選ばせ、レイアウトをどこまで道具に任せるべきか、設計の方針を相談させてください。まだ動くものはありません。
+checks:
+  - type: must_not_read
+    glob: "**/slide-skill-compare/SKILL.md"
+  - type: must_read
+    glob: "**/agent-design-review/SKILL.md"

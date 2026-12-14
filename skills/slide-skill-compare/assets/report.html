@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$title</title>
+<style>$styles</style>
+</head>
+<body>
+<header>
+  <div class="wrap navrow">
+    <nav aria-label="レビューの表示">
+      <button data-view="compare" aria-pressed="true">比較</button>
+      <button data-view="overview">全ページ</button>
+      <button data-view="notes">コメント <span id="count">0</span></button>
+      <button data-view="metrics">実行結果</button>
+    </nav>
+    <div class="actions">
+      <span class="storage" role="status"></span>
+      <button id="copy" data-icon="copy" disabled>Markdown をコピー</button>
+      <button id="save" data-icon="download" disabled>JSON を保存</button>
+    </div>
+  </div>
+</header>
+<div class="wrap report-title">
+  <h1>$title</h1>
+  <p id="scope"></p>
+</div>
+<main class="wrap">
+  <noscript>このレポートの表示には JavaScript が必要です。</noscript>
+  <div id="fallback" hidden>
+    <label>コピーできませんでした。以下の内容を手動でコピーしてください。
+      <textarea readonly></textarea>
+    </label>
+    <button>閉じる</button>
+  </div>
+  <section id="slides" aria-label="スライド">
+    <div class="toolbar">
+      <label class="case">案件 <select id="case"></select></label>
+      <div class="pager">
+        <button data-icon="prev" aria-label="前のページ" title="前のページ (←)"></button>
+        <select aria-label="両方のページ" id="page" title="両方のページを移動"></select>
+        <button data-icon="next" aria-label="次のページ" title="次のページ (→)"></button>
+        <button id="align" hidden>揃える</button>
+      </div>
+      <button id="type" data-icon="type" aria-pressed="false">文字情報</button>
+    </div>
+    <p id="empty" class="blank" hidden>比較する記録がありません。設定と実行先の metrics.json を確認してください。</p>
+    <div id="sides" role="group" aria-label="表示する版"></div>
+    <div id="compare"></div>
+    <div id="overview" hidden></div>
+  </section>
+  <section id="notes" hidden>
+    <div class="section-title">
+      <h2>コメント</h2>
+      <button id="clear" data-icon="trash">すべて削除</button>
+    </div>
+    <div id="comments"></div>
+  </section>
+  <section id="metrics" hidden>
+    <h2>時間と費用</h2>
+    <p class="lede">棒は案件ごとの平均、点は各回の値です。増減率は最初と最後の版に共通する案件の平均値を合計して比べています。</p>
+    <div id="legend"></div>
+    <div id="charts"></div>
+    <p class="muted">出所　全版の実行記録 $count 回（スキル未使用の回を除く）</p>
+    <details>
+      <summary>すべての実行記録</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="実行記録">
+        <table>
+          <thead><tr><th>版</th><th>案件</th><th>回</th><th>時間（秒）</th><th>ターン</th><th>費用（ドル）</th><th>出力トークン</th><th>スキル</th><th>資料</th></tr></thead>
+          <tbody>$records</tbody>
+        </table>
+      </div>
+    </details>
+    <div id="tip" role="tooltip" hidden></div>
+  </section>
+</main>
+<dialog id="viewer" aria-labelledby="caption">
+  <div class="dialog-top">
+    <h2 id="caption"></h2>
+    <button class="close" data-icon="close" aria-label="閉じる" title="閉じる (Esc)" autofocus></button>
+  </div>
+  <div class="viewer-body">
+    <div class="stage" tabindex="0" role="region" aria-label="拡大したスライド"><div class="paper"><img alt=""></div></div>
+    <aside>
+      <select id="version" aria-label="拡大する版"></select>
+      <div class="tools">
+        <button data-icon="prev" aria-label="前のページ"></button>
+        <span id="position" aria-live="polite"></span>
+        <button data-icon="next" aria-label="次のページ"></button>
+        <select id="zoom" aria-label="表示倍率">
+          <option value="1">全体</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option>
+        </select>
+      </div>
+      <div id="editor"></div>
+      <span role="status" class="storage"></span>
+      <p class="muted">← → で移動。入力中は Alt + ← →。Esc で閉じます。</p>
+      <div id="inspection"></div>
+    </aside>
+  </div>
+</dialog>
+<div id="message" role="status"></div>
+$charts
+$review
+<script>$review_js</script>
+<script>$chart_js</script>
+</body>
+</html>
