@@ -156,8 +156,16 @@ def summarize(log_path, skill):
         except ValueError:
             continue
         if ev.get('type') == 'result':
+            # 背景の作業で起こされて続きを走らせると、result が複数出る。ターンと使用量は足し、費用は累計の最後の値を使う
+            if result:
+                ev = dict(ev, num_turns=(result.get('num_turns') or 0) + (ev.get('num_turns') or 0),
+                          usage={k: (result.get('usage', {}).get(k) or 0) + (ev.get('usage', {}).get(k) or 0)
+                                 for k in set(result.get('usage', {})) | set(ev.get('usage', {}))
+                                 if isinstance(ev.get('usage', {}).get(k, 0), (int, float))})
             result = ev
-        for c in (ev.get('message') or {}).get('content') or []:
+        msg = ev.get('message')
+        content = msg.get('content') if isinstance(msg, dict) else None
+        for c in content if isinstance(content, list) else []:
             if not isinstance(c, dict):
                 continue
             if ev.get('type') == 'assistant' and c.get('type') == 'tool_use':
