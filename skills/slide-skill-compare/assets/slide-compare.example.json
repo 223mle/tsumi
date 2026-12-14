@@ -1,0 +1,26 @@
+{
+ "name": "team-slides",
+ "title": "資料づくりスキルの比較（架空案件）",
+ "model": "claude-opus-5-5",
+ "variants": "../variants",
+ "place": {
+  "skill": ".claude/skills/team-slides",
+  "templates": "shared/templates/slides"
+ },
+ "replace": {
+  "stubs/render.py": ".claude/skills/team-slides/scripts/render.py"
+ },
+ "fixtures": "cases",
+ "fixtures_to": "shared/wiki",
+ "mkdir": ["work"],
+ "path": ["../.venv/bin"],
+ "disallowed_tools": "WebFetch,WebSearch",
+ "note": "ここはローカルの作業環境で、本番と同じフォルダの並びにしてある。依頼文に確認は要らないとあるので、本人には聞かずに最後まで作る。",
+ "deck": ["work/**/*.pdf", "work/**/*.pptx"],
+ "report": "../report",
+ "labels": {"v0": "直す前", "v1": "図の選び方を直した版"},
+ "cases": {
+  "weekly": {"name": "週次の定例会", "fixtures": ["base"], "prompt": "来週の定例会の資料を作って。確認は要らない、そのまま PPTX まで作って。"},
+  "proposal": {"name": "次の提案書", "fixtures": ["base", "proposal"], "prompt": "次のフェーズの提案書を作って。確認は要らない、そのまま PPTX まで作って。"}
+ }
+}

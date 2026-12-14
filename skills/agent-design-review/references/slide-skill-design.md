@@ -73,3 +73,5 @@ When an existing file is edited, compare changed and unchanged slides, including
 | Edit only slide 2 of an existing deck | Requested change is present; unrelated content and required features are preserved. |
 
 Record a past failed slide as a regression fixture where available. Confirm the detector catches the old failure and accepts the corrected result. For aesthetics, narrative, and whether a source supports a claim, retain an explicit semantic review; do not present schema or geometry checks as proof of those qualities.
+
+To compare versions of a slide skill on the decks they actually produce, run the same fictional cases on the old and new versions and view the pages side by side with [slide-skill-compare](../../slide-skill-compare/SKILL.md).

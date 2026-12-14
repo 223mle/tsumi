@@ -123,6 +123,7 @@ The entry point is `tsumi-mode`, which runs only when you invoke it by command. 
 | [`unslop`](skills/unslop/SKILL.md) | you write a Japanese document, or ask to fix or clarify Japanese text. |
 | [`html-explainer`](skills/html-explainer/SKILL.md) | you ask for a Japanese explanatory HTML document with diagrams or animation. Opens with the key points, steps through sequences and request paths one message at a time, shows break-even points on line charts, links glossary terms to the diagram, switches figures to phone layouts, and checks the page in a browser. Uses unslop. |
 | [`prompt-polish`](skills/prompt-polish/SKILL.md) | you describe what you want done and ask to polish the prompt. Returns one Japanese task prompt to paste into a Claude Opus 5.5 agent session, the assumptions it made, and two or three ways to raise the ambition. Not for system prompts or prompts for non-Claude models. |
+| [`slide-skill-compare`](skills/slide-skill-compare/SKILL.md) | you change a slide-generation skill or ask to compare its versions. Runs the same fictional cases on each version with `claude -p`, records time and cost, and builds an HTML page that lines up every page of each version's deck side by side, with click-to-zoom. Not for making a single deck. |
 | [`tsumi-reflect`](skills/tsumi-reflect/SKILL.md) | you say "reflect" at the end of a conversation. Not for weekly reports or retrospectives. |
 
 <details>
@@ -139,6 +140,7 @@ The entry point is `tsumi-mode`, which runs only when you invoke it by command. 
 | deciding which outputs go to a human, or a human correction arrives | the Review triage playbook |
 | writing or fixing a Japanese document (README, design doc, ADR, how-to, PR description; not commit messages) | `unslop` |
 | turning a rough idea or a draft prompt into a task prompt for a Claude Opus 5.5 agent session | `prompt-polish` |
+| changing a slide-generation skill or comparing its versions by the decks they produce | `slide-skill-compare` (with `agent-design-review`) |
 | anything else (code, design, debugging, verification, PRs) | pstack's `poteto-mode` rules, unchanged |
 
 </details>

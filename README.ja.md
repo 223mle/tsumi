@@ -125,6 +125,7 @@ python3 scripts/install-codex-sync
 | [`unslop`](skills/unslop/SKILL.md) | 日本語の文書を書くとき、「日本語を直して」「分かりやすくして」と頼んだとき |
 | [`html-explainer`](skills/html-explainer/SKILL.md) | 日本語の解説・設計説明を、図やアニメーションで仕組みが分かる単独HTML資料にするとき。冒頭に要点を置き、シーケンス図や経路図を1手ずつ進め、折れ線で逆転点を示し、用語と図を連動させます。図はスマートフォン用の配置にも切り替わります。unslopと組み合わせ、生成後に実描画を確認します |
 | [`prompt-polish`](skills/prompt-polish/SKILL.md) | やりたいことを伝えて「プロンプトをブラッシュアップして」と頼んだとき。Claude Opus 5.5 のエージェントに貼る日本語の依頼文を1本返し、置いた仮定と、範囲を広げる案を2〜3個添えます。システムプロンプトの改善と、Claude 以外のモデル向けのプロンプトでは読み込まれません |
+| [`slide-skill-compare`](skills/slide-skill-compare/SKILL.md) | スライド生成スキルを直すとき、直す前と後の版を比べたいとき。同じ架空案件を各版で `claude -p` に走らせ、時間・費用の表と、版ごとの全ページを横に並べた HTML を作ります。画像はクリックで拡大します。スライドを1本作るだけの依頼では読み込まれません |
 | [`tsumi-reflect`](skills/tsumi-reflect/SKILL.md) | 会話の最後に「reflect して」と言ったとき。週報や振り返りの文書を書く依頼では読み込まれません |
 
 <details>
@@ -141,6 +142,7 @@ python3 scripts/install-codex-sync
 | 人に回す出力を決める、人の修正が届く | Review triage プレイブック |
 | 日本語の文書を書く・直す（README、設計書、ADR、手順書、PR 説明など。コミット文は除く） | `unslop` |
 | やりたいことのメモや書きかけのプロンプトを、Claude Opus 5.5 のエージェントに貼る依頼文にする | `prompt-polish` |
+| スライド生成スキルを直す、版ごとの出来を比べる | `slide-skill-compare`（`agent-design-review` も読む） |
 | それ以外（コード、設計、デバッグ、検証、PR） | pstack の `poteto-mode` の規則のまま |
 
 </details>
