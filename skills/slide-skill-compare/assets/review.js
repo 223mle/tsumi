@@ -493,6 +493,7 @@
     const lines = ['# スライドのコメント（' + R.title + '）', '', '比較ページ: ' + R.report_dir + '/index.html', ''];
     for (const e of entries()) {
       lines.push('## ' + e.case_name + '（' + e.case + '） ' + title(e), '');
+      if (e.run) lines.push('実行終了時刻　' + e.run, '');
       if (e.overall) lines.push('- 全体（' + e.sheets.join('、') + '）: ' + e.overall.replace(/\n/g, '\n  '));
       for (const p of e.pages) lines.push('- ' + pname(p.page) + '（' + p.image + '）: ' + p.comment.replace(/\n/g, '\n  '));
       lines.push('');
