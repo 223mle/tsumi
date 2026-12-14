@@ -1,0 +1,76 @@
+// node tests/test_slide_review.cjs （Playwright の Chromium と uv を使用。生成モデルは呼ばない）
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { test } = require('node:test');
+
+test('ローカルの比較画面で版とページを切り替え、指摘した画像を書き出す', async t => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'review-'));
+  const browser = await chromium.launch({executablePath: process.env.CHROME_PATH});
+  t.after(async () => {
+    await browser.close();
+    fs.rmSync(tmp, {recursive: true, force: true});
+  });
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e));
+  const config = path.join(tmp, 'config.json');
+  fs.writeFileSync(config, JSON.stringify({
+    name: 'fixture', cases: {weekly: {name: '週次報告'}}, deck: ['*.pdf'],
+    variants: '.', place: {}, fixtures: '.'
+  }));
+  const runs = path.join(tmp, 'runs');
+  for (const variant of ['v0', 'v1', 'v2']) {
+    const dir = path.join(runs, variant, 'weekly_r1');
+    fs.mkdirSync(dir, {recursive: true});
+    const record = {variant, case: 'weekly', tag: 'r1', skill_used: true,
+      cost_usd: variant === 'v0' ? 0 : 1, turns: variant === 'v0' ? null : 2};
+    fs.writeFileSync(path.join(dir, 'metrics.json'), JSON.stringify(record));
+    await page.setContent('<p style="font-size:20pt">Title</p>' +
+      (variant === 'v1' ? '' : '<p style="break-before:page">Content</p>'));
+    await page.pdf({path: path.join(dir, 'deck.pdf'), width: '960px', height: '540px'});
+  }
+  execFileSync('uv', ['run', path.resolve(__dirname, '../skills/slide-skill-compare/scripts/report.py'), config],
+    {env: {...process.env, SLIDE_COMPARE_RUNS: runs}});
+  await page.goto(pathToFileURL(path.join(tmp, 'report', 'index.html')).href);
+  const left = page.locator('.panel').first(), right = page.locator('.panel').last();
+  assert.match(await right.locator('img').getAttribute('src'), /v2_weekly_r1\/p01/);
+  await right.locator('.info select').selectOption({index: 1});
+  assert.match(await right.locator('img').getAttribute('src'), /p02/);
+  await right.locator('textarea').fill('2枚目の本文');
+  await page.locator('#align').click();
+  assert.equal(await right.locator('textarea').inputValue(), '');
+  await left.locator('[data-overall]').click();
+  await left.locator('textarea').fill('全体への指摘');
+  await page.locator('#type').click();
+  await left.locator('.fonts button').first().click();
+  assert.ok(await left.locator('rect').count() > 0);
+  await right.locator('.preview').click();
+  await page.locator('#viewer textarea').press('Alt+ArrowRight');
+  assert.equal(await page.locator('#viewer textarea').inputValue(), '2枚目の本文');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  assert.equal(await page.locator('#count').innerText(), '2');
+  await page.locator('[data-view=overview]').click();
+  assert.equal(await page.locator('#overview .missing').count(), 1);
+  await page.locator('[data-view=metrics]').click();
+  assert.doesNotMatch(await page.locator('#charts').innerText(), /NaN|Infinity/);
+  assert.equal(await page.locator('.chart').nth(1).locator('.bar-row').count(), 2);
+  const download = page.waitForEvent('download');
+  await page.locator('#save').click();
+  const {entries} = JSON.parse(fs.readFileSync(await (await download).path(), 'utf8'));
+  assert.equal(entries[0].overall, '全体への指摘');
+  assert.equal(entries[1].pages[0].page, 2);
+  assert.ok(fs.existsSync(entries[1].pages[0].image));
+  await page.setViewportSize({width: 360, height: 780});
+  await page.locator('[data-view=compare]').click();
+  await page.locator('#sides button').last().click();
+  assert.ok(await right.isVisible() && !await left.isVisible());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(errors, []);
+});

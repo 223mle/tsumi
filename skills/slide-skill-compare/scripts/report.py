@@ -7,11 +7,9 @@
 
   uv run report.py <slide-compare.json> [--out <フォルダ>] [--show v0:r1,v1:r1]
 
-- グラフ: 時間・ターン・費用・出力トークンを、案件ごとに版の棒で並べる。棒は平均、点は1回ずつの値。ホバーで数値
-- 表: 走らせた全部の時間・ターン・費用・出力トークン・スキルを読んだか
-- 案件ごとに、--show の版と回を列に並べ、資料の各ページを2列の一覧画像で見せる
-- 一覧画像のページをクリックすると、そのページを大きく開き、横にコメントを書ける。版の列ごとに全体へのコメントも書ける
-- コメントはブラウザーに保存し、「FB をコピー」（Markdown）か「FB を書き出す」（feedback.json）で取り出す
+- 版と回を選んで同じページを比較。全ページの一覧、拡大、PDF の文字情報
+- ページと資料全体へのコメントをブラウザーに保存し、Markdown / feedback.json で取り出す
+- 時間・ターン・費用・出力トークンのグラフと全回の表
 
 <out>/metrics_archive.json と <out>/img/ に数字と画像を写しておくので、runs を消しても前の版を並べられる。
 資料は設定の deck の glob で探す。PDF ならそのまま、PPTX なら soffice で PDF にする。
@@ -26,11 +24,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
+from string import Template
 
-import fitz
+import pymupdf
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from typography import summarize_page  # noqa: E402
 from run import NAME, load, rel, runs_dir  # noqa: E402
 
 COLS, W, H = 2, 960, 540
@@ -70,21 +71,31 @@ def to_pdf(path, run):
 
 def sheets(pdf, head):
     """PDF を、ページ番号つきの一覧画像（2列×3行）と、1ページずつの画像にする。"""
-    d = fitz.open(pdf)
+    with pymupdf.open(pdf) as d:
+        render_pages(d, head)
+
+
+def render_pages(d, head):
     per = COLS * 3
     pages = page_dir(head)
     shutil.rmtree(pages, ignore_errors=True)
     os.makedirs(pages)
-    for i in range(len(d)):
-        z = PAGE_W / d[i].rect.width
-        d[i].get_pixmap(matrix=fitz.Matrix(z, z)).save(os.path.join(pages, 'p%02d.png' % (i + 1)))
+    typography = {}
+    for i, slide in enumerate(d):
+        try:
+            typography[i + 1] = summarize_page(slide)
+        except Exception as ex:  # 文字を抽出できない資料も、画像は比較できるようにする
+            print('%s p%d の文字情報を取得できない: %s' % (head, i + 1, ex), file=sys.stderr)
+        z = PAGE_W / slide.rect.width
+        slide.get_pixmap(matrix=pymupdf.Matrix(z, z)).save(os.path.join(pages, 'p%02d.png' % (i + 1)))
+    Path(pages, 'typography.json').write_text(json.dumps(typography, ensure_ascii=False), encoding='utf-8')
     for start in range(0, len(d), per):
         idx = list(range(start, min(len(d), start + per)))
         rows = (len(idx) + COLS - 1) // COLS
         im = Image.new('RGB', (COLS * W, rows * H), 'white')
         dr = ImageDraw.Draw(im)
         for k, i in enumerate(idx):
-            pix = d[i].get_pixmap(matrix=fitz.Matrix(2, 2))
+            pix = d[i].get_pixmap(matrix=pymupdf.Matrix(2, 2))
             pi = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
             pi.thumbnail((W - 8, H - 8), Image.LANCZOS)  # 縦横比を保つ（4:3 のページを横に伸ばさない）
             x, y = (k % COLS) * W, (k // COLS) * H
@@ -129,11 +140,11 @@ def collect(cfg, out):
     rows = {}
     arch = os.path.join(out, 'metrics_archive.json')
     if os.path.exists(arch):
-        for d in json.load(open(arch, encoding='utf-8')):
+        for d in json.loads(Path(arch).read_text(encoding='utf-8')):
             rows[(d['variant'], d['case'], d['tag'])] = d
     keep = ('variant', 'case', 'tag', 'finished_at', 'wall_sec', 'turns', 'cost_usd', 'output_tokens', 'skill_used', 'exit')
     for m in sorted(glob.glob(os.path.join(runs_dir(cfg), '*', '*', 'metrics.json'))):
-        d = json.load(open(m, encoding='utf-8'))
+        d = json.loads(Path(m).read_text(encoding='utf-8'))
         key = (d['variant'], d['case'], d['tag'])
         if not all(NAME.match(x) for x in key):
             continue
@@ -174,8 +185,8 @@ def collect(cfg, out):
         head = os.path.join(out, 'img', '%s_%s_%s' % (v, case, tag))
         if sheet_files(head):
             crop_pages(head)
-    json.dump(sorted(rows.values(), key=lambda d: (d['variant'], d['case'], d['tag'])),
-              open(arch, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    with open(arch, 'w', encoding='utf-8') as archive:
+        json.dump([rows[k] for k in sorted(rows)], archive, ensure_ascii=False, indent=1)
     return rows
 
 
@@ -185,11 +196,11 @@ def images(out, v, case, tag):
 
 
 def asset(name):
-    return open(os.path.join(ASSETS, name), encoding='utf-8').read()
+    return Path(ASSETS, name).read_text(encoding='utf-8')
 
 
 def js_data(id_, obj):
-    return '<script type="application/json" id="%s">%s</script>' % (id_, json.dumps(obj, ensure_ascii=False).replace('</', '<\\/'))
+    return '<script type="application/json" id="%s">%s</script>' % (id_, json.dumps(obj, ensure_ascii=False).replace('<', '\\u003c'))
 
 
 def latest_tag(rows, v, case):
@@ -204,78 +215,63 @@ def natural(s):
     return [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', s)]
 
 
-def page(cfg, rows, out, show):
-    cases = cfg['cases']
-    names = {c: cases[c].get('name', c) for c in cases}
-    labels = cfg.get('labels', {})
-    order = list(cases)
-    e = html.escape
-    used = [d for d in rows.values() if d.get('skill_used') is not False and d['case'] in cases]
-    variants = sorted({d['variant'] for d in rows.values()}, key=natural)
-    h = ['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title><style>%s</style>' % (e(cfg.get('title', 'スライド生成の比較')), asset('report.css')),
-         '<h1>%s</h1>' % e(cfg.get('title', 'スライド生成の比較')),
-         '<p class="lede">%s</p>' % e('、'.join('%s＝%s' % (v, labels[v]) for v in variants if v in labels) + '。')
-         if any(v in labels for v in variants) else '',
-         '<h2>時間と費用</h2>'
-         '<p class="note">最新の版を青、最初の版を濃紺、間の版を灰色で示す。見出しは、最初と最新の版がそろう案件の合計で比べた差。'
-         '棒にカーソルを当てると、回ごとの値が出る。</p>'
-         '<div class="legend" id="legend"></div><div class="charts" id="charts"></div>'
-         '<p class="source">出所: claude -p の実行記録 %d 回（スキルを読まなかった回は除く）</p>' % len(used),
-         '<details><summary>表で見る</summary>',
-         '<table><tr><th>版</th><th>資料</th><th>回</th><th>時間（秒）</th><th>ターン</th><th>費用（$）</th>'
-         '<th>出力トークン</th><th>スキル</th><th>資料</th></tr>']
-    num = lambda x, f: (f % x) if isinstance(x, (int, float)) else '-'
-    for d in sorted(rows.values(), key=lambda d: (d['variant'], order.index(d['case']) if d['case'] in order else 99, d['tag'])):
-        h.append('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-            e(d['variant']), e(names.get(d['case'], d['case'])), e(d['tag']), num(d.get('wall_sec'), '%d'),
-            num(d.get('turns'), '%d'), num(d.get('cost_usd'), '%.2f'), num(d.get('output_tokens'), '%d'),
-            {True: '読んだ', False: '<b>読まない</b>'}.get(d.get('skill_used'), '-'),
-            {True: 'できた', False: '<b>なし</b>'}.get(d.get('deck'), '-')))
-    h.append('</table></details>')
-    data = {'variants': variants, 'labels': labels, 'cases': order, 'names': names, 'runs': used}
-    h.append(js_data('chart-data', data))
-    h.append('<h2>スライド</h2><p>一覧画像のページをクリックすると、そのページが大きく開き、横にコメントを書ける'
-             '（← → でページを移る。入力中は Alt+← →。Esc で閉じる）。各列の上の欄には、その版の資料全体へのコメントを書く。'
-             'コメントはこのブラウザーに保存される。上の「FB をコピー」で Markdown を、「FB を書き出す」で feedback.json を取り出し、Claude に渡す。</p>'
-             '<div id="fbbar"><span class="count"></span><button class="copy primary">FB をコピー</button>'
-             '<button class="save">FB を書き出す</button><button class="clear">FB を消す</button>'
-             '<span class="msg"></span><textarea hidden readonly></textarea></div>')
-    colmeta = {}
-    role = lambda v: '' if not variants else 'focus' if v == variants[-1] else 'base' if v == variants[0] else ''
-    for case in order:
-        h.append('<h3>%s</h3><div class="row">' % e(names[case]))
-        for v, want in show:
-            tag = want or latest_tag(rows, v, case)
-            if not tag:
-                h.append('<div class="col"><h4 class="%s">%s（%s）</h4><p class="none">資料なし</p></div>' % (
-                    role(v), e(v), e(labels.get(v, v))))
+def review_columns(cfg, rows, out, show):
+    """表示順、ページ番号と実行時刻を保つ。未実行や資料なしでも列を詰めない。"""
+    columns = []
+    for case, details in cfg['cases'].items():
+        seen = set()
+        for variant, want in show:
+            tag = want or latest_tag(rows, variant, case)
+            if (variant, tag) in seen:
                 continue
-            key = '%s|%s|%s' % (v, case, tag)
-            colmeta[key] = {'variant': v, 'label': labels.get(v, ''), 'case': case, 'case_name': names[case], 'tag': tag}
-            imgs = images(out, v, case, tag)
-            pdir = os.path.join(out, 'img', 'pages', '%s_%s_%s' % (v, case, tag))
-            pages = sorted(({'page': int(os.path.basename(f)[1:-4]), 'src': os.path.relpath(f, out)}
-                            for f in glob.glob(os.path.join(pdir, 'p*.png'))), key=lambda x: x['page'])
-            colmeta[key]['run'] = (rows.get((v, case, tag)) or {}).get('finished_at') or ''
-            colmeta[key]['sheets'] = [os.path.join(out, p) for p in imgs]
-            body = ''
-            for p in imgs:
-                n = int(p.rsplit('_', 1)[1].split('.')[0])
-                rows_n = Image.open(os.path.join(out, p)).height // H
-                body += ('<div class="sheet"><img src="%s" alt="%s %s の一覧 %d（Enter で最初のページを開く）" tabindex="0" '
-                         'data-start="%d" data-rows="%d"></div>') % (e(p), e(v), e(names[case]), n, (n - 1) * COLS * 3 + 1, rows_n)
-            h.append('<div class="col" data-key="%s" data-pages="%s"><h4 class="%s">%s（%s・%s）</h4>'
-                     '<textarea class="colfb" placeholder="この版の資料全体へのコメント"></textarea><ul class="fblist"></ul>%s</div>' % (
-                         e(key), e(json.dumps(pages)), role(v), e(v), e(labels.get(v, v)), e(tag), body or '<p class="none">資料なし</p>'))
-        h.append('</div>')
-    h.append(js_data('review-data', {'title': cfg.get('title', 'スライド生成の比較'), 'report_dir': out, 'cols': colmeta}))
-    h.append('<div id="tip" role="tooltip"></div>'
-             '<div id="lb"><div class="stage"><img alt=""></div><div class="side"><div class="cap"></div>'
-             '<textarea placeholder="このページへのコメント"></textarea>'
-             '<div class="nav"><button class="prev">← 前</button><button class="next">次 →</button><button class="close">閉じる</button></div>'
-             '<div class="hint">入力は自動で保存される。入力中のページ移動は Alt+← →</div></div></div>')
-    h.append('<script>%s</script><script>%s</script>' % (asset('chart.js'), asset('review.js')))
-    return '\n'.join(h)
+            seen.add((variant, tag))
+            row = rows.get((variant, case, tag))
+            col = dict(variant=variant, label=cfg.get('labels', {}).get(variant, ''), case=case,
+                       case_name=details.get('name', case), tag=tag, run=(row or {}).get('finished_at') or '',
+                       pages=[], sheets=[], status='')
+            columns.append(col)
+            if not row:
+                col['status'] = '実行記録なし'
+                continue
+            if row.get('skill_used') is False:
+                col['status'] = 'スキル未使用'
+            elif row.get('exit'):
+                col['status'] = '実行エラー'
+            if row.get('deck') is False:
+                continue
+            col['sheets'] = [os.path.join(out, p) for p in images(out, variant, case, tag)]
+            directory = Path(out, 'img', 'pages', '%s_%s_%s' % (variant, case, tag))
+            path = directory / 'typography.json'
+            info = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+            for image in directory.glob('p*.png'):
+                if image.stem[1:].isdigit():
+                    n = int(image.stem[1:])
+                    col['pages'].append(dict(page=n, src=image.relative_to(out).as_posix(), type=info.get(str(n))))
+            col['pages'].sort(key=lambda p: p['page'])
+    return columns
+
+
+def page(cfg, rows, out, show):
+    title = cfg.get('title', 'スライド生成レビュー')
+    names = {c: data.get('name', c) for c, data in cfg['cases'].items()}
+    variants = sorted({d['variant'] for d in rows.values() if d['case'] in names}, key=natural)
+    used = [d for d in rows.values() if d.get('skill_used') is not False and d['case'] in names]
+    charts = dict(variants=variants, labels=cfg.get('labels', {}), cases=list(names), names=names, runs=used)
+    review = dict(title=title, report_dir=out, columns=review_columns(cfg, rows, out, show))
+    records = []
+    for v, case, tag in sorted(rows, key=lambda k: tuple(natural(x) for x in k)):
+        d = rows[v, case, tag]
+        values = [v, names.get(case, case), tag]
+        for key, fmt in [('wall_sec', ',.0f'), ('turns', ',.0f'), ('cost_usd', ',.2f'), ('output_tokens', ',.0f')]:
+            x = d.get(key)
+            values.append(format(x, fmt) if isinstance(x, (int, float)) else '—')
+        values.append({True: '使用', False: '未使用'}.get(d.get('skill_used'), '不明'))
+        values.append('実行エラー' if d.get('exit') else {True: 'あり', False: 'なし'}.get(d.get('deck'), '不明'))
+        records.append('<tr>' + ''.join('<td>%s</td>' % html.escape(x) for x in values) + '</tr>')
+    return Template(asset('report.html')).substitute(
+        title=html.escape(title), styles=asset('report.css') + asset('charts.css'),
+        charts=js_data('chart-data', charts), review=js_data('review-data', review),
+        count=len(used), records='\n'.join(records), chart_js=asset('chart.js'), review_js=asset('review.js'))
 
 
 def main():
@@ -289,7 +285,8 @@ def main():
     os.makedirs(os.path.join(out, 'img'), exist_ok=True)
     rows = collect(cfg, out)
     show = []
-    for x in (a.show.split(',') if a.show else sorted({d['variant'] for d in rows.values()})):
+    variants = {d['variant'] for d in rows.values() if d['case'] in cfg['cases']}
+    for x in (a.show.split(',') if a.show else sorted(variants, key=natural)):
         v, colon, tag = x.partition(':')
         if not NAME.match(v) or (colon and not NAME.match(tag)):
             sys.exit('--show は 版 か 版:回 をカンマで区切る（例 v0:r1,v1）: %r' % x)
