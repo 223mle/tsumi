@@ -4,7 +4,7 @@
   const all = (s, root = document) => [...root.querySelectorAll(s)];
   const R = JSON.parse($('#review-data').textContent);
   const columns = R.columns;
-  const variants = JSON.parse($('#chart-data').textContent).variants;
+  const {variants, runs} = JSON.parse($('#chart-data').textContent);
   const icons = {
     pair: 'M3 4h7v16H3z M14 4h7v16h-7z',
     grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -252,6 +252,25 @@
     return btn;
   }
 
+  // 版の平均と混同しないよう、画像と同じ案件・版・回の記録だけを表示する。
+  function runInfo(c, compact = false) {
+    const line = make('div', 'run-info');
+    line.title = '表示した回の記録です。「実行結果」の棒は集計対象の回の平均です。';
+    if (c.pages.length) line.append(make('span', '', c.pages.length + 'ページ'));
+    const run = runs.find(d => d.variant === c.variant && d.case === c.case && d.tag === c.tag);
+    if (!run || c.status || !c.pages.length) return line;
+    const add = (v, format) => {
+      if (Number.isFinite(v)) line.append(make('span', '', format(v)));
+    };
+    add(run.wall_sec, v => Math.round(v).toLocaleString('ja-JP') + ' 秒');
+    add(run.cost_usd, v => '$' + v.toFixed(2));
+    if (!compact) {
+      add(run.turns, v => v.toLocaleString('ja-JP') + ' ターン');
+      add(run.output_tokens, v => '出力 ' + v.toLocaleString('ja-JP') + ' トークン');
+    }
+    return line;
+  }
+
   function panel(c, index) {
     const box = make('article', 'panel');
     box.classList.toggle('latest', c.variant === variants[variants.length-1]);
@@ -283,7 +302,7 @@
     const input = make('div', 'input');
     head.append(choice, overall);
     const paper = preview(c, n);
-    box.append(head, paper);
+    box.append(head, runInfo(c), paper);
     const info = make('div', 'info');
     if (pair.length > 1 && c.pages.length) {
       const page = select('この列だけ移動 ' + title(c), c.pages.map(x => pname(x.page)),
@@ -305,12 +324,15 @@
     }
     if (c.status) info.append(make('strong', 'warning', c.status));
     if (p) {
-      const sizes = p.type?.fonts.map(f => f.size) || [];
+      const fonts = p.type?.fonts || [];
+      const sizes = fonts.map(f => f.size);
+      const chars = fonts.reduce((total, f) => total + f.chars, 0);
       const range = [...new Set([Math.min(...sizes), Math.max(...sizes)])].join(' – ');
-      const summary = button(sizes.length ? range + ' pt' : '文字情報なし', 'summary subtle', () => $('#type').click());
+      const text = sizes.length ? range + ' pt　' + chars.toLocaleString('ja-JP') + '字' : '文字情報なし';
+      const summary = button(text, 'summary subtle', () => $('#type').click());
       summary.setAttribute('aria-pressed', inspect);
       summary.prepend(icon('type'));
-      summary.title = 'PDF で取得した最小から最大の文字サイズ';
+      summary.title = 'PDF から抽出した文字のサイズと字数。空白や画像内の文字は含みません。';
       info.append(summary, button('拡大', 'subtle', () => openPage(c, p), 'expand'));
     }
     if (c.pages.length) input.append(editor(c, p?.page));
@@ -327,6 +349,7 @@
     grid.append(make('div', 'corner', 'ページ'));
     group.forEach(c => {
       const h = make('div', 'column-title', title(c));
+      h.append(runInfo(c, true));
       if (c.status || !c.pages.length) h.append(make('div', 'warning', [c.status, !c.pages.length && '資料なし'].filter(Boolean).join('・')));
       grid.append(h);
     });

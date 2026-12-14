@@ -34,17 +34,29 @@ test('ローカルの比較画面で版とページを切り替え、指摘し�
     await page.setContent('<p style="font-size:20pt">Title</p>' +
       (variant === 'v1' ? '' : '<p style="break-before:page">Content</p>'));
     await page.pdf({path: path.join(dir, 'deck.pdf'), width: '960px', height: '540px'});
+    if (variant === 'v2') {
+      const other = path.join(runs, variant, 'weekly_r2');
+      const repeat = {...record, tag: 'r2', wall_sec: 150, cost_usd: 2.5, output_tokens: 12345};
+      fs.mkdirSync(other);
+      fs.writeFileSync(path.join(other, 'metrics.json'), JSON.stringify(repeat));
+      fs.copyFileSync(path.join(dir, 'deck.pdf'), path.join(other, 'deck.pdf'));
+    }
   }
   execFileSync('uv', ['run', path.resolve(__dirname, '../skills/slide-skill-compare/scripts/report.py'), config],
     {env: {...process.env, SLIDE_COMPARE_RUNS: runs}});
   await page.goto(pathToFileURL(path.join(tmp, 'report', 'index.html')).href);
   const left = page.locator('.panel').first(), right = page.locator('.panel').last();
-  assert.match(await right.locator('img').getAttribute('src'), /v2_weekly_r1\/p01/);
+  assert.match(await right.locator('img').getAttribute('src'), /v2_weekly_r2\/p01/);
+  assert.deepEqual(await right.locator('.run-info span').allTextContents(), ['2ページ', '150 秒', '$2.50', '2 ターン', '出力 12,345 トークン']);
+  assert.deepEqual(await left.locator('.run-info span').allTextContents(), ['2ページ', '$0.00']);
+  assert.match(await right.locator('.summary').innerText(), /5字/);
   await right.locator('.info select').selectOption({index: 1});
   assert.match(await right.locator('img').getAttribute('src'), /p02/);
+  assert.match(await right.locator('.summary').innerText(), /7字/);
   await right.locator('textarea').fill('2枚目の本文');
   await page.locator('#align').click();
   assert.equal(await right.locator('textarea').inputValue(), '');
+  assert.match(await right.locator('.summary').innerText(), /5字/);
   await left.locator('[data-overall]').click();
   await left.locator('textarea').fill('全体への指摘');
   await page.locator('#type').click();
@@ -58,6 +70,8 @@ test('ローカルの比較画面で版とページを切り替え、指摘し�
   assert.equal(await page.locator('#count').innerText(), '2');
   await page.locator('[data-view=overview]').click();
   assert.equal(await page.locator('#overview .missing').count(), 1);
+  assert.deepEqual(await page.locator('.column-title').last().locator('.run-info span').allTextContents(),
+    ['2ページ', '150 秒', '$2.50']);
   await page.locator('[data-view=metrics]').click();
   assert.doesNotMatch(await page.locator('#charts').innerText(), /NaN|Infinity/);
   assert.equal(await page.locator('.chart').nth(1).locator('.bar-row').count(), 2);
@@ -66,9 +80,14 @@ test('ローカルの比較画面で版とページを切り替え、指摘し�
   const {entries} = JSON.parse(fs.readFileSync(await (await download).path(), 'utf8'));
   assert.equal(entries[0].overall, '全体への指摘');
   assert.equal(entries[1].pages[0].page, 2);
+  assert.equal(entries[1].tag, 'r2');
+  assert.equal(entries[1].cost_usd, undefined);
   assert.ok(fs.existsSync(entries[1].pages[0].image));
-  await page.setViewportSize({width: 360, height: 780});
+  await page.setViewportSize({width: 760, height: 800});
   await page.locator('[data-view=compare]').click();
+  const slides = await page.locator('#compare .preview').evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+  assert.equal(slides[0], slides[1]);
+  await page.setViewportSize({width: 360, height: 780});
   await page.locator('#sides button').last().click();
   assert.ok(await right.isVisible() && !await left.isVisible());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
