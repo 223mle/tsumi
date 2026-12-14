@@ -37,14 +37,15 @@ test('ローカルの比較画面で版とページを切り替え、指摘し�
     await page.pdf({path: path.join(dir, 'deck.pdf'), width: '960px', height: '540px'});
     if (variant === 'v2') {
       const other = path.join(runs, variant, 'weekly_r2');
-      const repeat = {...record, tag: 'r2', wall_sec: 150, cost_usd: 2.5, output_tokens: 12345};
+      const repeat = {...record, tag: 'r2', finished_at: '2026-01-01T10:00:00', wall_sec: 150, cost_usd: 2.5, output_tokens: 12345};
       fs.mkdirSync(other);
       fs.writeFileSync(path.join(other, 'metrics.json'), JSON.stringify(repeat));
       fs.copyFileSync(path.join(dir, 'deck.pdf'), path.join(other, 'deck.pdf'));
     }
   }
-  execFileSync('uv', ['run', path.resolve(__dirname, '../skills/slide-skill-compare/scripts/report.py'), config],
+  const build = () => execFileSync('uv', ['run', path.resolve(__dirname, '../skills/slide-skill-compare/scripts/report.py'), config],
     {env: {...process.env, SLIDE_COMPARE_RUNS: runs}});
+  build();
   await page.goto(pathToFileURL(path.join(tmp, 'report', 'index.html')).href);
   const left = page.locator('.panel').first(), right = page.locator('.panel').last();
   assert.equal(await page.locator('#scope').textContent(), '1 案件　/　3 版');
@@ -83,8 +84,17 @@ test('ローカルの比較画面で版とページを切り替え、指摘し�
   assert.equal(entries[0].overall, '全体への指摘');
   assert.equal(entries[1].pages[0].page, 2);
   assert.equal(entries[1].tag, 'r2');
+  assert.equal(entries[1].run, '2026-01-01T10:00:00');
   assert.equal(entries[1].cost_usd, undefined);
   assert.ok(fs.existsSync(entries[1].pages[0].image));
+  // ユーザーのクリップボードを変更せず、手動コピー欄で Markdown を確認する。
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {value: undefined}));
+  await page.locator('#copy').click();
+  const md = await page.locator('#fallback textarea').inputValue();
+  assert.ok(md.includes(entries[1].run));
+  assert.ok(md.includes(entries[1].pages[0].image));
+  assert.ok(md.includes(entries[0].overall));
+  await page.locator('#fallback button').click();
   await page.setViewportSize({width: 760, height: 800});
   await page.locator('[data-view=compare]').click();
   const slides = await page.locator('#compare .preview').evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
@@ -96,5 +106,13 @@ test('ローカルの比較画面で版とページを切り替え、指摘し�
   const toolbar = await page.locator('.toolbar').boundingBox();
   assert.ok(title.y + title.height <= toolbar.y);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // 同じ版・案件・回を再実行した場合、その回の古い指摘だけを外す。
+  const file = path.join(runs, 'v2/weekly_r2/metrics.json');
+  const row = JSON.parse(fs.readFileSync(file, 'utf8'));
+  fs.writeFileSync(file, JSON.stringify({...row, finished_at: '2026-01-01T11:00:00'}));
+  build();
+  await page.reload();
+  await page.locator('[data-view=notes]').click();
+  assert.deepEqual(await page.locator('.comment span').allTextContents(), ['全体への指摘']);
   assert.deepEqual(errors, []);
 });
