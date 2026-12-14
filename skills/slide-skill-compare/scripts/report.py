@@ -293,7 +293,6 @@ def main():
         if not any(d['variant'] == v and (not tag or d['tag'] == tag) for d in rows.values()):
             print('--show の %s を走らせた記録が無い' % x, file=sys.stderr)
         show.append((v, tag or None))
-    shutil.copyfile(Path(ASSETS, 'steps.jpg'), Path(out, 'img', 'steps.jpg'))
     html_text = page(cfg, rows, out, show)
     path = os.path.join(out, 'index.html')
     with open(path + '.tmp', 'w', encoding='utf-8') as f:

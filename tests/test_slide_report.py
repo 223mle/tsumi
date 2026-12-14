@@ -53,11 +53,10 @@ class ReportTests(unittest.TestCase):
         self.assertTrue(Path(cols[0]['sheets'][0]).is_file())
         self.assertEqual(page['type']['fonts'][0]['size'], 18)
         self.runs.rename(self.root / 'archived')
-        cover = self.root / 'report/img/steps.jpg'
-        original = cover.read_bytes()
-        cover.unlink()
         self.assertEqual(self.build(), cols)
-        self.assertEqual(cover.read_bytes(), original)
+        # 画像フォルダ直下には資料の一覧画像だけを出力する。
+        images = {p for p in (self.root / 'report/img').iterdir() if p.is_file()}
+        self.assertEqual(images, {Path(p) for col in cols for p in col['sheets']})
         # 旧レポートの一覧画像しか残っていない場合もページを復元できる。
         path = self.root / 'report' / page['src']
         path.unlink()
