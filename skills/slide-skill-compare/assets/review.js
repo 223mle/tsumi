@@ -6,9 +6,6 @@
   const columns = R.columns;
   const {variants, runs} = JSON.parse($('#chart-data').textContent);
   const icons = {
-    pair: 'M3 4h7v16H3z M14 4h7v16h-7z',
-    grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
-    chart: 'M4 4v16h17 M9 15v-4 M14 15V5 M19 15V8',
     message: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2z',
     type: 'M4 8V5h16v3 M12 5v14 M9 19h6',
     copy: 'M9 9h12v12H9z M5 15H3V3h12v2',
@@ -116,6 +113,10 @@
 
   // 比較の初期表示は指定順の両端。全ページでは欠番も含めて横にそろえる。
   const cases = [...new Set(columns.map(c => c.case))];
+  if (cases.length) {
+    const versions = new Set(columns.map(c => c.variant));
+    $('#scope').textContent = cases.length + ' 案件　/　' + versions.size + ' 版';
+  }
   const forCase = code => columns.filter(c => c.case === code);
   const caseSelect = $('#case'), pageSelect = $('#page'), viewer = $('#viewer');
   let view = 'compare', group = [], pair = [], number = 1, inspect = false;
@@ -146,7 +147,11 @@
     if (name === 'notes') renderNotes();
     else if (!$('#slides').hidden) render();
   }
-  all('[data-view]').forEach(b => b.onclick = () => switchView(b.dataset.view));
+  all('[data-view]').forEach(b => b.onclick = () => {
+    switchView(b.dataset.view);
+    const main = $('main');
+    if (main.getBoundingClientRect().top < $('header').getBoundingClientRect().bottom) main.scrollIntoView();
+  });
 
   function render() {
     const comparison = view === 'compare';

@@ -80,7 +80,7 @@
   }
 
   const charts = document.getElementById('charts');
-  for (const m of metrics) {
+  for (const [i, m] of metrics.entries()) {
     const valid = runs.filter(d => Number.isFinite(d[m.key]));
     const top = Math.max(0, ...valid.map(d => d[m.key])) || 1;
     const groups = cases.map(c => {
@@ -92,7 +92,7 @@
       return group;
     });
     const chart = element('section', 'chart');
-    chart.append(element('h3', 'title', headline(m, groups)));
+    chart.append(element('p', 'exhibit', '図表 ' + (i + 1)), element('h3', 'title', headline(m, groups)));
     groups.forEach((group,i) => {
       if (!group.size) return;
       const section = element('div', 'case-group');

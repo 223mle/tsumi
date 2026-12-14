@@ -19,6 +19,7 @@ test('ローカルの比較画面で版とページを切り替え、指摘し�
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on('pageerror', e => errors.push(e));
+  page.on('requestfailed', req => errors.push(req.url()));
   const config = path.join(tmp, 'config.json');
   fs.writeFileSync(config, JSON.stringify({
     name: 'fixture', cases: {weekly: {name: '週次報告'}}, deck: ['*.pdf'],
@@ -46,6 +47,7 @@ test('ローカルの比較画面で版とページを切り替え、指摘し�
     {env: {...process.env, SLIDE_COMPARE_RUNS: runs}});
   await page.goto(pathToFileURL(path.join(tmp, 'report', 'index.html')).href);
   const left = page.locator('.panel').first(), right = page.locator('.panel').last();
+  assert.equal(await page.locator('#scope').textContent(), '1 案件　/　3 版');
   assert.match(await right.locator('img').getAttribute('src'), /v2_weekly_r2\/p01/);
   assert.deepEqual(await right.locator('.run-info span').allTextContents(), ['2ページ', '150 秒', '$2.50', '2 ターン', '出力 12,345 トークン']);
   assert.deepEqual(await left.locator('.run-info span').allTextContents(), ['2ページ', '$0.00']);
@@ -90,6 +92,9 @@ test('ローカルの比較画面で版とページを切り替え、指摘し�
   await page.setViewportSize({width: 360, height: 780});
   await page.locator('#sides button').last().click();
   assert.ok(await right.isVisible() && !await left.isVisible());
+  const title = await page.locator('h1').boundingBox();
+  const toolbar = await page.locator('.toolbar').boundingBox();
+  assert.ok(title.y + title.height <= toolbar.y);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors, []);
 });

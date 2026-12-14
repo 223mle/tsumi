@@ -8,23 +8,26 @@
 </head>
 <body>
 <header>
-  <div class="wrap heading">
-    <h1>$title</h1>
-    <div class="actions">
-      <button id="copy" data-icon="copy" disabled>Markdown をコピー</button>
-      <button id="save" class="primary" data-icon="download" disabled>JSON を保存</button>
-    </div>
-  </div>
   <div class="wrap navrow">
     <nav aria-label="レビューの表示">
-      <button data-view="compare" data-icon="pair" aria-pressed="true">比較</button>
-      <button data-view="overview" data-icon="grid">全ページ</button>
-      <button data-view="notes" data-icon="message">コメント <span id="count">0</span></button>
-      <button data-view="metrics" data-icon="chart">実行結果</button>
+      <button data-view="compare" aria-pressed="true">比較</button>
+      <button data-view="overview">全ページ</button>
+      <button data-view="notes">コメント <span id="count">0</span></button>
+      <button data-view="metrics">実行結果</button>
     </nav>
-    <span class="storage" role="status"></span>
+    <div class="actions">
+      <span class="storage" role="status"></span>
+      <button id="copy" data-icon="copy" disabled>Markdown をコピー</button>
+      <button id="save" data-icon="download" disabled>JSON を保存</button>
+    </div>
   </div>
 </header>
+<div class="cover">
+  <div class="wrap">
+    <h1>$title</h1>
+    <p id="scope"></p>
+  </div>
+</div>
 <main class="wrap">
   <noscript>このレポートの表示には JavaScript が必要です。</noscript>
   <div id="fallback" hidden>
@@ -58,10 +61,10 @@
   </section>
   <section id="metrics" hidden>
     <h2>時間と費用</h2>
-    <p class="muted">全版の実行記録 $count 回を集計しました。スキル未使用の回は除外しています。棒は案件ごとの平均、点は各回の値です。増減率は最初と最後の版に共通する案件の平均値を合計して比べています。</p>
+    <p class="lede">棒は案件ごとの平均、点は各回の値です。増減率は最初と最後の版に共通する案件の平均値を合計して比べています。</p>
     <div id="legend"></div>
     <div id="charts"></div>
-    <p class="muted">出所　claude -p の実行記録</p>
+    <p class="muted">出所　全版の実行記録 $count 回（スキル未使用の回を除く）</p>
     <details>
       <summary>すべての実行記録</summary>
       <div class="scroll" tabindex="0" role="region" aria-label="実行記録">
