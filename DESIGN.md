@@ -1,6 +1,6 @@
 # tsumi 設計
 
-更新 2026-11-17（JST）。
+更新 2026-12-31（JST）。
 
 ラベルの意味は次の通り。
 
@@ -28,7 +28,7 @@
 - 作業は評価から始める（2026-10-23 の Daiki の決定。4.5）。作る・直す・変える作業すべてで、先に合格の定義（A）を書き、次に実物を動かして証拠を取る仕組み（B）を用意する。4段とは軸が違う。4段は修正を置く場所の順番で、こちらは作業の順番である。
 - tsumi は、トップの実践と、Daiki とエージェントの対話の記録から育てる（同日の Daiki の決定。4.6）。当面は poteto の投稿と pstack を起点にし、今後もトップのブログやスキルから取り込む。
 - 対話の記録が tsumi に入る入口は `tsumi-reflect` だけにする（同日の Daiki の決定。4.6）。材料は reflect をしたスレッドだけで、複数のスレッドをまとめて読み直すことはしない。
-- やりたいことのメモや書きかけのプロンプトを、Claude Opus 5.5 のエージェントに貼る依頼文にする作業は `prompt-polish` に集める（2026-11-17 の Daiki の決定。4.7）。
+- やりたいことのメモや書きかけのプロンプトを、Claude Opus 5.5 または Codex のコーディングエージェントに貼る依頼文にする作業は `prompt-polish` に集める（2026-11-17 の Daiki の決定。Codex への拡張は 2026-12-31。4.7）。
 
 ## 1. 読んだもの
 
@@ -38,6 +38,7 @@
 - Agent Skills の公式ドキュメント3ページ。要点は `docs/skill-authoring.md`（measured）。
 - pstack v0.15.25 の `technical-writing` と `unslop` の SKILL.md を全部読んだ（measured、2026-10-22）。
 - Felix Rieseberg の記事、Thariq Shihipar の記事2本、Anthropic の公式ドキュメント2ページ（Prompting best practices と Prompting Claude Opus 5.5）。要点は `skills/prompt-polish/references/` の3ファイルにあり、URL は各ファイルの末尾に書いた（measured、2026-11-17。サブエージェントが取得した要約を読んだもので、原文の全文は確かめていない）。
+- OpenAI の Codex 向け案内（Prompting、Best practices、Codex Prompting Guide）と、Theo が公開した改善用プロンプト。要点は `skills/prompt-polish/references/codex.md` と `references/explore.md` にあり、URL は各ファイルの末尾に書いた（measured、2026-12-31）。
 - poteto の投稿 2111133080526495985。原文と図は box の `/workspace/dstack/research/` にある。図は poteto の著作物なので、このリポジトリには入れていない。
 
 ## 2. pstack の構造（要点、measured）
@@ -66,7 +67,7 @@
 | `agent-design-review` | エージェントやスキルの設計と改善。4段の中身（呼び出し側からの道具設計、モデルと道具の契約、再発した修正の追い方） | 223mle/skills から移した | 読まれる |
 | `unslop` | 日本語の文書の起草と清書。pstack の `technical-writing` と `unslop` の代わり | 223mle/skills から移した `clear-japanese` を改名して広げた | 読まれる |
 | `tsumi-reflect` | pstack の `reflect` に tsumi の追加分を当てる。対話の記録が tsumi に入る唯一の入口 | 新規。`overlays/reflect.md` の中身を移した | 読まれる |
-| `prompt-polish` | やりたいことのメモや書きかけのプロンプトを、Claude Opus 5.5 のエージェントに貼る日本語の依頼文にする | 新規。記事2本と公式ドキュメントの要点を参照ファイルにした | 読まれる |
+| `prompt-polish` | やりたいことのメモや書きかけのプロンプトを、Claude Opus 5.5 または Codex のコーディングエージェントに貼る日本語の依頼文にする | 新規。記事2本と公式ドキュメントの要点を参照ファイルにした。探索型の型は `references/explore.md` | 読まれる |
 
 ### 4.0 tsumi-mode をルーターにした理由
 
@@ -205,6 +206,12 @@ Daiki の狙いは、tsumi を、Daiki とエージェントの対話の記録�
 - **出力の品質の評価は、この版では作らない**（同日の Daiki の決定）。発動の評価だけを行い、出力はお題を通した結果を Daiki が読んで判断する。
 - 名前にモデル名を入れなかった。Opus の次の版が出たら、`references/opus-5-5.md` を差し替える。
 
+2026-12-31 に、次を足した。
+
+- **Codex（GPT）のコーディングエージェントも対象にする。** 依頼文の共通部分は変えず、モデルごとの差は `references/codex.md` に分けた。出力には、どちらの指針で書いたかを一言添える。画像生成など、コーディング以外の依頼は対象外のままにする。
+- **探索して勝ちを探す依頼の型を、同じスキルに入れる。** CI の改善、テストや Issue の整理がこれに当たる。型は `references/explore.md` に置き、SKILL.md はそこを読む指示だけを足す。倍率の目標は探索型だけに使い、特定のバグ修正では再現、原因、回帰テストを優先する。「整理して」では、削除件数を目標にしない。手本が分かっているタスクでは、T3 Code、Blacksmith、Depot のように名前を書く。
+- **Codex の同期対象に `prompt-polish` を足す。** `scripts/install-codex-sync` と `scripts/sync-codex-skills` の両方に名前を足す。インストーラーの、無関係なスキルを置き換えない動きは変えない。更新スクリプト自体は自動では更新されないので、マージ後に `python3 scripts/install-codex-sync` を一度実行する。
+
 ## 5. pstack への上書き（脇役）
 
 dyl-stack の同名プレイブック上書きと同じ仕組みを使う。pstack のスキルを使うとき、`tsumi-mode/overlays/<スキル名>.md` があれば本体のあとに読む。食い違ったら overlay が勝つ。
@@ -311,13 +318,13 @@ LICENSE は未決なので置いていない。`research/` は調査メモで、
 - 「Start from evals」節を足した版（d0ba2a0。コミット前に回し始めたので、結果の名前は e19e3dc-dirty）で、同じ条件で14件を各3回回し、42回すべて合格した（20261023-132734-e19e3dc-dirty-claude）。足したお題 tsumi-mode-008 は、変更前の版（e19e3dc にお題だけを足したもの）では1回回して落ちた。このとき読んだのは poteto-mode、Investigation プレイブック、agent-design-review で、`create-verification-skill` は読まなかった。
 - `tsumi-reflect` を足した版（e503d8f）で、同じ条件で16件を各3回回し、48回すべて合格した（20261023-133228-e503d8f-claude）。足したお題のうち tsumi-reflect-001 は、変更前の版（e19e3dc にお題だけを足したもの）では1回回して落ちた。このとき読んだのは `agent-design-review` だけで、reflect は読まなかった。tsumi-reflect-002 は読むべきでない依頼なので、変更前の版でも通る。
 - `html-explainer` を足し、`unslop` の description を一文の清書にも当てるよう直した版（0daae47）で、同じ条件で20件を各3回回し、60回すべて合格した（20261031-110910-0daae47-claude）。直す前の版（6becd2c）では、一文の清書を頼む html-explainer-002 で3回とも `unslop` を読まなかった。経緯は [evals/html/diagram-results.md](evals/html/diagram-results.md) にある。
-- Codex の同期（`scripts/install-codex-sync` と `scripts/sync-codex-skills`）は、`tsumi-reflect` と `prompt-polish` を扱っていない。Codex では、この2つは読まれない。
+- Codex の同期（`scripts/install-codex-sync` と `scripts/sync-codex-skills`）は、`tsumi-reflect` を扱っていない。Codex では、`tsumi-reflect` は読まれない。`prompt-polish` は 2026-12-31 に同期対象へ足した。
 - `prompt-polish` の参照ファイルは、記事と公式ドキュメントをサブエージェントが取得してまとめた要約から書いた。原文の全文との照合はしていない。出力の品質の評価もない（4.7）。
 - main のブランチ保護は GitHub 側でかけられなかった（private リポジトリの無料プラン）。代わりの pre-push フックは手元だけの仕組み。同じ理由で、CI の検査は結果を出すだけで、マージを止められない。
 
 ## 13. 引用元の著作権表示
 
-この文書の2章と3章は、pstack と dyl-stack の文を短く引用し、要約している。tsumi のスキルには、両者の文章を写していない。`agent-design-review` と `unslop`（旧 `clear-japanese`）は 223mle/skills（MIT、Copyright (c) 2026 223mle）から移した。`unslop` の `references/doc-types.md` と、参照ファイルに足した規則の一部は、pstack の `technical-writing` と `unslop` の考え方を日本語の例に置き換えて書いた。`prompt-polish` の参照ファイルは、Felix Rieseberg の記事、Thariq Shihipar の記事、Anthropic の公式ドキュメントの考え方を自分の言葉で要約したもので、原文を写していない。出典は各ファイルの末尾にある。223mle は Daiki 本人のアカウント。
+この文書の2章と3章は、pstack と dyl-stack の文を短く引用し、要約している。tsumi のスキルには、両者の文章を写していない。`agent-design-review` と `unslop`（旧 `clear-japanese`）は 223mle/skills（MIT、Copyright (c) 2026 223mle）から移した。`unslop` の `references/doc-types.md` と、参照ファイルに足した規則の一部は、pstack の `technical-writing` と `unslop` の考え方を日本語の例に置き換えて書いた。`prompt-polish` の参照ファイルは、Felix Rieseberg の記事、Thariq Shihipar の記事、Anthropic の公式ドキュメント、OpenAI の Codex 向け案内、Theo が公開した改善用プロンプトの型を自分の言葉で要約したもので、原文を写していない。出典は各ファイルの末尾にある。223mle は Daiki 本人のアカウント。
 
 pstack（https://github.com/cursor/plugins/tree/main/pstack）
 

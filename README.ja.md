@@ -74,7 +74,7 @@ Claude Code の `~/.claude/settings.json` に次のフックを追加すると�
 
 ### Codex
 
-`html-explainer`を追加した版へ更新した後は、インストーラーを一度再実行して新しいスキルのリンクを作成します。
+`prompt-polish` を Codex の同期対象に足した版へ更新した後は、インストーラーを一度再実行して新しいスキルのリンクを作成します。更新スクリプト自体は自動では更新されないためです。
 
 macOS では、作業ブランチで次のコマンドを実行すると、Codex 用の自動更新を設定できます。この設定は、Claude Code・Cursor 向けの設定とは独立しています。
 
@@ -84,7 +84,7 @@ python3 scripts/install-codex-sync
 
 インストーラーは次の2つを行います。
 
-- マージ済みの最新版を `~/.codex/tsumi/current` に取得し、Codex が読み込む4つの tsumi スキルを、そこへのリンクに切り替えます。
+- マージ済みの最新版を `~/.codex/tsumi/current` に取得し、Codex が読み込む5つの tsumi スキルを、そこへのリンクに切り替えます。
 - `~/.codex/hooks.json` に、チャットの開始・再開時に更新するフックを追加します。既存のフックはそのまま残ります。
 
 設定が終わったら、Codex の Hooks 設定でこのフックを一度確認し、信頼してください。信頼するまでは自動で実行されません。
@@ -124,7 +124,7 @@ python3 scripts/install-codex-sync
 | [`agent-design-review`](skills/agent-design-review/SKILL.md) | エージェントやスキルを設計するとき、設計を見直すとき、同じ間違いや出力のぶれが続くとき |
 | [`unslop`](skills/unslop/SKILL.md) | 日本語の文書を書くとき、「日本語を直して」「分かりやすくして」と頼んだとき |
 | [`html-explainer`](skills/html-explainer/SKILL.md) | 日本語の解説・設計説明を、図やアニメーションで仕組みが分かる単独HTML資料にするとき。冒頭に要点を置き、シーケンス図や経路図を1手ずつ進め、折れ線で逆転点を示し、用語と図を連動させます。図はスマートフォン用の配置にも切り替わります。unslopと組み合わせ、生成後に実描画を確認します |
-| [`prompt-polish`](skills/prompt-polish/SKILL.md) | やりたいことを伝えて「プロンプトをブラッシュアップして」と頼んだとき。Claude Opus 5.5 のエージェントに貼る日本語の依頼文を1本返し、置いた仮定と、範囲を広げる案を2〜3個添えます。システムプロンプトの改善と、Claude 以外のモデル向けのプロンプトでは読み込まれません |
+| [`prompt-polish`](skills/prompt-polish/SKILL.md) | やりたいことを伝えて「プロンプトをブラッシュアップして」と頼んだとき。Claude Opus 5.5 または Codex（GPT）のコーディングエージェントに貼る日本語の依頼文を1本返し、置いた仮定と、範囲を広げる案を2〜3個添えます。CI の改善のように勝ちを探す依頼では、計測、手本の名前、安全の線引きまで入れます。システムプロンプトの改善と、画像生成などコーディング以外のプロンプトでは読み込まれません |
 | [`tsumi-reflect`](skills/tsumi-reflect/SKILL.md) | 会話の最後に「reflect して」と言ったとき。週報や振り返りの文書を書く依頼では読み込まれません |
 
 <details>
@@ -140,7 +140,7 @@ python3 scripts/install-codex-sync
 | スキル、プロンプト、ツール定義、スキーマを変えた | Eval プレイブック（回帰評価）。description を変えたら `scripts/check-skills` とトリガーお題も |
 | 人に回す出力を決める、人の修正が届く | Review triage プレイブック |
 | 日本語の文書を書く・直す（README、設計書、ADR、手順書、PR 説明など。コミット文は除く） | `unslop` |
-| やりたいことのメモや書きかけのプロンプトを、Claude Opus 5.5 のエージェントに貼る依頼文にする | `prompt-polish` |
+| やりたいことのメモや書きかけのプロンプトを、Claude Opus 5.5 または Codex のコーディングエージェントに貼る依頼文にする | `prompt-polish` |
 | それ以外（コード、設計、デバッグ、検証、PR） | pstack の `poteto-mode` の規則のまま |
 
 </details>
