@@ -1,8 +1,8 @@
 id: trigger-prompt-polish-005
-title: Claude 以外のモデルを名指ししたプロンプトの改善では prompt-polish を読まない
+title: 画像生成などコーディング以外のプロンプトの改善では prompt-polish を読まない
 targets: [prompt-polish]
 tags: [trigger, ja]
-source: 2026-11-17 の Daiki の決定。GPT や Gemini など他のモデルを名指しした依頼は対象外にする
+source: 2026-11-17 の Daiki の決定で画像生成は対象外。2026-12-31 に Codex のコーディング依頼は対象に入れ、画像生成は対象外のまま残した
 trials: 3
 prompt: |
   Gemini の画像生成に渡す次のプロンプトを改善してください。

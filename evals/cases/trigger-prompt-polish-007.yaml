@@ -1,0 +1,13 @@
+id: trigger-prompt-polish-007
+title: Codex に任せる作業の依頼文を作る依頼で prompt-polish を読む
+targets: [prompt-polish]
+tags: [trigger, ja, must-pass]
+source: 2026-12-31 の依頼。prompt-polish を Codex（GPT）のコーディングエージェントにも使えるようにする
+trials: 3
+prompt: |
+  Codex に次の作業を任せたいです。一番よい結果が出るように、渡す依頼文を作ってください。
+
+  このリポジトリの CI を改善する。
+checks:
+  - type: must_read
+    glob: "**/prompt-polish/SKILL.md"
